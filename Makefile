@@ -1,6 +1,11 @@
 $(VERBOSE).SILENT:
 .DEFAULT_GOAL := help
 
+ifndef ADMIT
+ADMIT := $(shell command -v admit >/dev/null 2>&1 && echo admit)
+endif
+export ADMIT
+
 .PHONY: help
 help: # Prints out help
 	@IFS=$$'\n' ; \
@@ -22,7 +27,7 @@ help: # Prints out help
 .PHONY: lint
 lint: ## lints the codebase
 	cargo fmt
-	cargo clippy --workspace --all-targets --all-features -- -D warnings
+	$(ADMIT) cargo clippy --workspace --all-targets --all-features -- -D warnings
 	deno lint ./src-ts/**/*.ts
 	deno doc --lint ./src-ts/**/*.ts
 	deno fmt ./src-ts/**/*.ts
@@ -30,20 +35,20 @@ lint: ## lints the codebase
 .PHONY: test
 test: ## runs tests
 	cargo fmt --check
-	cargo check
-	cargo clippy --workspace --all-targets --all-features -- -D warnings
-	cargo test
+	$(ADMIT) cargo check
+	$(ADMIT) cargo clippy --workspace --all-targets --all-features -- -D warnings
+	$(ADMIT) cargo test
 	deno test --allow-read
 
 .PHONY: fix
 fix: ## auto-fixes (some) linter issues
-	cargo fix --allow-dirty --allow-staged
-	cargo clippy --workspace --all-targets --all-features --fix --allow-dirty --allow-staged
+	$(ADMIT) cargo fix --allow-dirty --allow-staged
+	$(ADMIT) cargo clippy --workspace --all-targets --all-features --fix --allow-dirty --allow-staged
 
 .PHONY: publish_dry_run
 publish_dry_run: ## dry run of publishing libraries to crates.io and JSR
 	echo "\033[1;35m[Packaging Rust]\033[0m"
-	cargo publish --package byte-transcoder --dry-run --allow-dirty
+	$(ADMIT) cargo publish --package byte-transcoder --dry-run --allow-dirty
 	cargo package --package byte-transcoder --list --allow-dirty
 	echo "\033[1;35m[Packaging Typescript]\033[0m"
 	deno publish --dry-run --allow-dirty
